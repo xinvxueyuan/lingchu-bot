@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import binascii
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import hmac
 import secrets
@@ -56,8 +57,16 @@ class SessionDisabledError(RuntimeError):
     """未配置 `LINGCHU_WEBUI_PASSWORD`，登录一律拒绝（fail-closed）。"""
 
 
+@lru_cache(maxsize=4)
 def _signing_key(password: str) -> bytes:
     """由登录口令与进程 nonce 派生签名密钥。
+
+    口令是低熵敏感数据，不能用 SHA-256 这类快速哈希直接派生密钥
+    （CodeQL `py/weak-sensitive-data-hashing`）：一旦签名密钥或可离线
+    校验的材料泄露，快速哈希可被高速爆破。改用 scrypt 慢速 KDF，
+    以进程 nonce 为盐；结果按口令缓存，同一进程内每个口令只派生一次，
+    会话校验的热路径不受 KDF 成本影响。进程重启后 nonce 轮换，
+    既有会话照常全部失效，行为与此前一致。
 
     Args:
         password: `LINGCHU_WEBUI_PASSWORD` 配置值（非空）。
@@ -66,8 +75,14 @@ def _signing_key(password: str) -> bytes:
         bytes: 32 字节 HMAC 密钥。
 
     """
-    material = _KEY_LABEL + password.encode() + b"|" + _PROCESS_NONCE
-    return hashlib.sha256(material).digest()
+    return hashlib.scrypt(
+        password.encode(),
+        salt=_KEY_LABEL + _PROCESS_NONCE,
+        n=2**14,
+        r=8,
+        p=1,
+        dklen=32,
+    )
 
 
 def _encode_payload(expires_at: int) -> str:

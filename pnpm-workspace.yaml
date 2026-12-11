@@ -6,7 +6,7 @@ overrides:
   "@emnapi/runtime": "^1.11.3" # 修复 astro check 的 wasm bridge 崩溃（core 1.x 需配 runtime 1.x）
   # Dependabot 安全警报修复（GHSA 列表见 .github/security）
   glob: ">=14.0.2" # GHSA：AbortSignal 取消绕过致文件系统遍历（>=9,<=14.0.1 受影响）
-  minimatch: "^11.0.1" # GHSA：globparts 放大 DoS（>=7,<11.0.1 受影响）
+  minimatch: "^11.0.10" # Dependabot #183：proto key 绕过缓存权重（11.0.6–11.0.9 受影响）
   re2js: "^2.8.7" # GHSA：lookbehind 匹配二次时间复杂度 DoS（>=2.2,<2.8.7 受影响）
   katex: "^0.18.2" # GHSA：原型污染绕过信任限制（>=0.11,<0.18.2 受影响）
   "zod@4.6.5": "^4.6.7" # p5 钉死旧版 zod；GHSA：超大集合校验耗尽内存（<4.6.6 受影响）
@@ -16,7 +16,7 @@ overrides:
   brace-expansion: "^5.0.8" # CVE-2026-14257 / GHSA-mh99-v99m-4gvg (affected: <= 5.0.7)
   # minimatch@9 depends on CJS brace-expansion@^2 and cannot use the ESM-only
   # 5.x fix. brace-expansion@5.x override above handles the CVE; minimatch
-  # itself is now overridden to ^11.0.1 for the GHSA globparts-amplification fix.
+  # itself is now overridden to ^11.0.10 for the GHSA fixes.
   postcss: "^8.5.23" # GHSA-r28c-9q8g-f849 (sourceMappingURL path traversal)
   vite: "^8.1.5" # latest 8.x
   js-yaml: "^4.3.1" # Dependabot security update
@@ -29,6 +29,9 @@ overrides:
   sharp: "^0.35.3" # GHSA-f88m-g3jw-g9cj (libvips)
   adm-zip: "^0.6.0" # CVE-2026-39244
   "@hono/node-server": "^2.0.11" # GHSA-frvp-7c67-39w9
+  tar: "^8.0.2" # Dependabot #158–#177：node-tar 路径穿越/DoS 等（<8.0.2 受影响）
+  cross-spawn: "^7.1.1" # Dependabot #169/#180/#181：Windows 命令/参数注入（<7.1.1 受影响）
+  basic-ftp: "^6.2.4" # Dependabot #155：MLSD 解析器 __proto__ DoS（<=6.2.3 受影响）
 
 allowBuilds:
   '@go-task/cli': true
