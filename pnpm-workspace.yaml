@@ -32,6 +32,7 @@ overrides:
   tar: "^8.0.2" # Dependabot #158–#177：node-tar 路径穿越/DoS 等（<8.0.2 受影响）
   cross-spawn: "^7.1.1" # Dependabot #169/#180/#181：Windows 命令/参数注入（<7.1.1 受影响）
   basic-ftp: "^6.2.4" # Dependabot #155：MLSD 解析器 __proto__ DoS（<=6.2.3 受影响）
+  css-what: "^8.1.0" # Dependabot #185–#187（<8.1.0 受影响）
 
 allowBuilds:
   '@go-task/cli': true
