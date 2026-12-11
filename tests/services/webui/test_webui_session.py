@@ -14,6 +14,7 @@ from collections.abc import Callable
 
 import pytest
 
+from src.plugins.nonebot_plugin_lingchu_bot.core import webui_session
 from src.plugins.nonebot_plugin_lingchu_bot.core.webui_session import (
     DEFAULT_SESSION_TTL_SECONDS,
     SESSION_SUBJECT,
@@ -106,6 +107,29 @@ def test_verify_rejects_after_password_change() -> None:
 def test_non_positive_ttl_falls_back_to_default(ttl: int) -> None:
     _, expires_at = issue_session(_PASSWORD, ttl_seconds=ttl, now=_NOW)
     assert expires_at == int(_NOW) + DEFAULT_SESSION_TTL_SECONDS
+
+
+def test_signing_key_falls_back_when_scrypt_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # FIPS 配置的 OpenSSL 可能禁用 scrypt：派生应回退 PBKDF2，
+    # 且同一进程内结果稳定，签发/校验照常工作而不是抛错 500。
+    def _raise_scrypt(*_args: object, **_kwargs: object) -> bytes:
+        raise ValueError("scrypt disabled by FIPS policy")
+
+    password = "fips fallback password"
+    webui_session._signing_key.cache_clear()
+    monkeypatch.setattr(webui_session.hashlib, "scrypt", _raise_scrypt)
+    try:
+        first_key = webui_session._signing_key(password)
+        second_key = webui_session._signing_key(password)
+        assert len(first_key) == 32
+        assert first_key == second_key
+        token, _ = issue_session(password, ttl_seconds=60, now=_NOW)
+        assert verify_session(password, token, now=_NOW) is not None
+    finally:
+        # 清掉回退路径缓存的密钥，避免影响后续用例的派生路径。
+        webui_session._signing_key.cache_clear()
 
 
 def test_two_issues_differ_due_to_nonce() -> None:
