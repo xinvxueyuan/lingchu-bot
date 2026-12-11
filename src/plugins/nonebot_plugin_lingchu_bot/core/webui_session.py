@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import binascii
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 import hmac
 import secrets
@@ -56,8 +57,25 @@ class SessionDisabledError(RuntimeError):
     """未配置 `LINGCHU_WEBUI_PASSWORD`，登录一律拒绝（fail-closed）。"""
 
 
+# maxsize=4：正常运行只有一个配置口令，留出少量余量覆盖口令轮换与
+# 测试中多个口令并存的场景，同时把缓存条目（及并发派生时的瞬时内存）
+# 限制在可预期的范围内。注意 CPython 的 lru_cache 不缓存异常，
+# 派生失败不会把失败结果留在缓存里。
+@lru_cache(maxsize=4)
 def _signing_key(password: str) -> bytes:
     """由登录口令与进程 nonce 派生签名密钥。
+
+    口令是低熵敏感数据，不能用 SHA-256 这类快速哈希直接派生密钥
+    （CodeQL `py/weak-sensitive-data-hashing`）：一旦签名密钥或可离线
+    校验的材料泄露，快速哈希可被高速爆破。改用 scrypt 慢速 KDF，
+    以进程 nonce 为盐；结果按口令缓存，同一进程内每个口令只派生一次，
+    会话校验的热路径不受 KDF 成本影响。进程重启后 nonce 轮换，
+    既有会话照常全部失效，行为与此前一致。
+
+    FIPS 配置的 OpenSSL 可能禁用 scrypt（或构建时未提供），此时
+    `hashlib.scrypt` 会抛错。回退到 FIPS 认可的 PBKDF2-HMAC-SHA256
+    （60 万次迭代），盐与派生长度不变，同一进程内对同一口令结果
+    确定，签发与校验行为一致，不会让 WebUI 请求直接 500。
 
     Args:
         password: `LINGCHU_WEBUI_PASSWORD` 配置值（非空）。
@@ -66,8 +84,29 @@ def _signing_key(password: str) -> bytes:
         bytes: 32 字节 HMAC 密钥。
 
     """
-    material = _KEY_LABEL + password.encode() + b"|" + _PROCESS_NONCE
-    return hashlib.sha256(material).digest()
+    salt = _KEY_LABEL + _PROCESS_NONCE
+    try:
+        # scrypt 内存成本约 128 * n * r * p = 128 * 2^14 * 8 * 1
+        # ≈ 16 MiB/次派生；maxsize=4 时若 4 个不同口令并发派生，
+        # 瞬时峰值约 64 MiB，派生完成后只缓存 32 字节密钥本身。
+        return hashlib.scrypt(
+            password.encode(),
+            salt=salt,
+            n=2**14,
+            r=8,
+            p=1,
+            dklen=32,
+        )
+    except (AttributeError, MemoryError, OSError, ValueError):
+        # scrypt 不可用（FIPS 策略禁用 / OpenSSL 未提供 / 内存不足）：
+        # 回退 PBKDF2-HMAC-SHA256，迭代次数取 OWASP 建议的 60 万次。
+        return hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode(),
+            salt,
+            iterations=600_000,
+            dklen=32,
+        )
 
 
 def _encode_payload(expires_at: int) -> str:
