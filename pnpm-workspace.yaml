@@ -33,6 +33,7 @@ overrides:
   cross-spawn: "^7.1.1" # Dependabot #169/#180/#181：Windows 命令/参数注入（<7.1.1 受影响）
   basic-ftp: "^6.2.4" # Dependabot #155：MLSD 解析器 __proto__ DoS（<=6.2.3 受影响）
   css-what: "^8.1.0" # Dependabot #185–#187（<8.1.0 受影响）
+  "semver@<6.3.2": "^6.3.2" # Dependabot #188：ReDoS（CVE-2026-137201，>=6.0.0 <6.3.2 受影响；7.x 不受影响故限定范围）
 
 allowBuilds:
   '@go-task/cli': true
