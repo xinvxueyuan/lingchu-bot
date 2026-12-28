@@ -34,6 +34,7 @@ overrides:
   basic-ftp: "^6.2.4" # Dependabot #155：MLSD 解析器 __proto__ DoS（<=6.2.3 受影响）
   css-what: "^8.1.0" # Dependabot #185–#187（<8.1.0 受影响）
   "semver@<6.3.2": "^6.3.2" # Dependabot #188：ReDoS（CVE-2026-137201，>=6.0.0 <6.3.2 受影响；7.x 不受影响故限定范围）
+  "css-select@^6.0.0": "^7.0.0" # Dependabot #191–#196：domutils DoS 六连（<=4.0.2 受影响、4.1.0 修复且 3.x 无修复版；svgo 4.1.0 仍钉 css-select ^6，其 domutils ^3 无法升 4，故升 css-select 7 原生带 domutils ^4）
 
 allowBuilds:
   '@go-task/cli': true
