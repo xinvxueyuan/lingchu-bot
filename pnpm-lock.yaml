@@ -6423,8 +6423,8 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  tar@8.1.7:
-    resolution: {integrity: sha512-3UV/00hTZUoslA2syKZQlFlQwxNwy40Qcy3YCKBV3dOCkhbseSsF3GtTRXoFAoJXFtfm7QrBM0nkfj0CQED+AQ==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   thread-stream@4.2.0:
@@ -10320,7 +10320,7 @@ snapshots:
       node-api-headers: 1.9.0
       rc: 1.2.8
       semver: 7.8.5
-      tar: 8.1.7
+      tar: 8.2.3
       url-join: 4.0.1
       which: 6.0.1
       yargs: 17.7.3
@@ -14275,7 +14275,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  tar@8.1.7: {}
+  tar@8.2.3: {}
 
   thread-stream@4.2.0:
     dependencies:
